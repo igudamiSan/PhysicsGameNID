@@ -1,10 +1,10 @@
 using UnityEngine;
-using UnityEngine.SceneManagement;
 using UnityEngine.Serialization;
 
+// Rolls balls at the players in turn. MatchManager turns it off when a round ends.
 public class BallSpawner : MonoBehaviour
 {
-    public Movement[] players;
+    public WormTail[] players;
     public Collider floor;
     public Material ballMaterial;      // optional
 
@@ -19,15 +19,12 @@ public class BallSpawner : MonoBehaviour
     public float ballSpeed = 10f;
     public float aimSpread = 25f;      // degrees off a direct hit
     public float ballLifetime = 12f;
-    public float restartDelay = 1f;
 
     float timer;
     int nextTarget;   // players take turns being aimed at
-    bool dead;
 
     void Update()
     {
-        if (dead) return;
         timer += Time.deltaTime;
         if (timer < spawnInterval) return;
         timer = 0f;
@@ -39,7 +36,7 @@ public class BallSpawner : MonoBehaviour
     int LowTails()
     {
         int low = 0;
-        foreach (Movement p in players)
+        foreach (WormTail p in players)
             if (p.TailCount <= lowTail) low++;
         return low;
     }
@@ -90,18 +87,8 @@ public class BallSpawner : MonoBehaviour
 
     bool TooClose(Vector3 pos)
     {
-        foreach (Movement p in players)
+        foreach (WormTail p in players)
             if (Vector3.Distance(p.transform.position, pos) < minPlayerDistance) return true;
         return false;
     }
-
-    public void PlayerDied(Movement loser)
-    {
-        if (dead) return;
-        dead = true;
-        loser.gameObject.SetActive(false);
-        Invoke(nameof(Restart), restartDelay);
-    }
-
-    void Restart() => SceneManager.LoadScene(SceneManager.GetActiveScene().name);
 }

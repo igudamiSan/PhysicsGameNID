@@ -1,9 +1,9 @@
 using UnityEngine;
 
-// Added to each tail cube by Movement when the game starts.
+// Added to each tail cube by WormTail when the game starts.
 public class TailBlock : MonoBehaviour
 {
-    [HideInInspector] public Movement owner;
+    [HideInInspector] public WormTail owner;
 
     void OnCollisionEnter(Collision collision)
     {

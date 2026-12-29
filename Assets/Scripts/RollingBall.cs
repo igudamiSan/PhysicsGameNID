@@ -8,11 +8,11 @@ public class RollingBall : MonoBehaviour
     {
         if (used) return;   // a ball touching two things at once still counts once
 
-        // White cube = has Movement. Tail cubes = have a TailBlock.
-        if (collision.gameObject.TryGetComponent<Movement>(out var player))
+        // White cube = has a WormTail. Tail cubes = have a TailBlock.
+        if (collision.gameObject.TryGetComponent<WormTail>(out var worm))
         {
             used = true;
-            player.HitHead();
+            worm.HitHead(collision.GetContact(0).point);
             Destroy(gameObject);
         }
         else if (collision.gameObject.TryGetComponent<TailBlock>(out var block))
