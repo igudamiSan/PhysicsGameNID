@@ -1,0 +1,14 @@
+using UnityEngine;
+
+// Added to each tail cube by Movement when the game starts.
+public class TailBlock : MonoBehaviour
+{
+    [HideInInspector] public Movement owner;
+
+    void OnCollisionEnter(Collision collision)
+    {
+        // Both tails get this call, so a clash costs each worm a block.
+        if (collision.gameObject.TryGetComponent<TailBlock>(out var other) && other.owner != owner)
+            owner.LoseTailBlock(gameObject);
+    }
+}
