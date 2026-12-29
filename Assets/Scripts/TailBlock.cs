@@ -9,6 +9,9 @@ public class TailBlock : MonoBehaviour
     {
         // Both tails get this call, so a clash costs each worm a block.
         if (collision.gameObject.TryGetComponent<TailBlock>(out var other) && other.owner != owner)
-            owner.LoseTailBlock(gameObject);
+        {
+            ContactPoint contact = collision.GetContact(0);
+            owner.LoseTailBlock(gameObject, contact.point, -contact.normal);
+        }
     }
 }

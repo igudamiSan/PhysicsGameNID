@@ -15,11 +15,14 @@ public class WormTail : MonoBehaviour
     public float headHitCooldown = 1f;          // seconds before another head hit can halve the tail
 
     // Feedback, scoring and (later) sound listen to these.
-    public event Action<Vector3> HeadHit;       // where it was hit
-    public event Action<Vector3> BlockBroken;   // where the block was
+    // The hits pass the contact point and the direction pointing out from this worm.
+    public event Action<Vector3, Vector3> HeadHit;
+    public event Action<Vector3, Vector3> BlockBroken;
+    public event Action<Vector3, Vector3> BallBlocked;
     public event Action<WormTail> Died;
 
     public int TailCount => tail.Count;
+    public IReadOnlyList<GameObject> Blocks => tail;
     public bool Invulnerable { get; set; }      // set on the winner once a round is over
 
     readonly List<GameObject> tail = new List<GameObject>();   // white cube's end first
@@ -59,11 +62,14 @@ public class WormTail : MonoBehaviour
     {
         // The enemy's tail hit this white cube. Our own tail is harmless.
         if (collision.gameObject.TryGetComponent<TailBlock>(out var block) && block.owner != this)
-            HitHead(collision.GetContact(0).point);
+        {
+            ContactPoint contact = collision.GetContact(0);
+            HitHead(contact.point, -contact.normal);
+        }
     }
 
     // A ball or the enemy's tail hit the white cube: lose half the tail, rounded so the last block can go too.
-    public void HitHead(Vector3 point)
+    public void HitHead(Vector3 point, Vector3 away)
     {
         if (Invulnerable || Time.time < nextHeadHit) return;
         nextHeadHit = Time.time + headHitCooldown;
@@ -71,12 +77,19 @@ public class WormTail : MonoBehaviour
         int keep = tail.Count / 2;
         while (tail.Count > keep) RemoveTip();
 
-        HeadHit?.Invoke(point);
+        HeadHit?.Invoke(point, away);
         DieIfNoTail();
     }
 
-    // Grows the tail by one block at the tip. Called when the tail blocks a ball.
-    public void AddTailBlock()
+    // A ball hit the tail: grow by one block.
+    public void BlockBall(Vector3 point, Vector3 away)
+    {
+        BallBlocked?.Invoke(point, away);
+        AddTailBlock();
+    }
+
+    // Grows the tail by one block at the tip.
+    void AddTailBlock()
     {
         if (tail.Count == 0 || tail.Count >= maxTailLength) return;
 
@@ -97,7 +110,7 @@ public class WormTail : MonoBehaviour
     }
 
     // Removes the block that was hit and links its neighbours together.
-    public void LoseTailBlock(GameObject hit)
+    public void LoseTailBlock(GameObject hit, Vector3 point, Vector3 away)
     {
         int i = tail.IndexOf(hit);
         if (i < 0 || Invulnerable || Time.time < nextTailLoss) return;
@@ -117,7 +130,7 @@ public class WormTail : MonoBehaviour
 
         tail.RemoveAt(i);
         Destroy(hit);
-        BlockBroken?.Invoke(hit.transform.position);
+        BlockBroken?.Invoke(point, away);
         DieIfNoTail();
     }
 
