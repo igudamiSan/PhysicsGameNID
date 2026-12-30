@@ -19,6 +19,7 @@ public class WormTail : MonoBehaviour
     public event Action<Vector3, Vector3> HeadHit;
     public event Action<Vector3, Vector3> BlockBroken;
     public event Action<Vector3, Vector3> BallBlocked;
+    public event Action<WormTail, Vector3> Attacked;   // the enemy whose tail hit this head, and where
     public event Action<WormTail> Died;
 
     public int TailCount => tail.Count;
@@ -64,14 +65,15 @@ public class WormTail : MonoBehaviour
         if (collision.gameObject.TryGetComponent<TailBlock>(out var block) && block.owner != this)
         {
             ContactPoint contact = collision.GetContact(0);
-            HitHead(contact.point, -contact.normal);
+            if (HitHead(contact.point, -contact.normal)) Attacked?.Invoke(block.owner, contact.point);
         }
     }
 
     // A ball or the enemy's tail hit the white cube: lose half the tail, rounded so the last block can go too.
-    public void HitHead(Vector3 point, Vector3 away)
+    // False if the hit didn't count.
+    public bool HitHead(Vector3 point, Vector3 away)
     {
-        if (Invulnerable || Time.time < nextHeadHit) return;
+        if (Invulnerable || Time.time < nextHeadHit) return false;
         nextHeadHit = Time.time + headHitCooldown;
 
         int keep = tail.Count / 2;
@@ -79,6 +81,7 @@ public class WormTail : MonoBehaviour
 
         HeadHit?.Invoke(point, away);
         DieIfNoTail();
+        return true;
     }
 
     // A ball hit the tail: grow by one block.

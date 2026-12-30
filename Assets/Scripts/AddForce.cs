@@ -18,4 +18,6 @@ public class AddForce : MonoBehaviour
         //move at a constant speed
         //rigidbody.linearVelocity = direction * 2;
     }
+
+
 }
